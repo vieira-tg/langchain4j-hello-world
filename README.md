@@ -26,10 +26,8 @@ Um "hello world" de chat **sem interface gráfica**: você envia um prompt pelo 
 9. [Estrutura do projeto](#9-estrutura-do-projeto)
 10. [Testes](#10-testes)
 11. [Health checks](#11-health-checks)
-12. [Troubleshooting](#12-troubleshooting)
-13. [Limitações e próximos passos](#13-limitações-e-próximos-passos)
-14. [Segurança](#14-segurança)
-15. [Referências oficiais](#15-referências-oficiais)
+12. [Segurança](#12-segurança)
+13. [Referências oficiais](#13-referências-oficiais)
 
 ---
 
@@ -596,73 +594,8 @@ Exemplo com o Ollama parado:
 
 > O health check **não** valida se o usuário está autenticado nem se o modelo específico está registrado. Ele confirma apenas que o daemon local está acessível.
 
----
 
-## 12. Troubleshooting
-
-| Sintoma | Causa provável | Solução |
-|---|---|---|
-| `503` com `ollama_unavailable` | Ollama parado, URL inválida ou host não resolvido | Rode `ollama serve`; teste `curl http://localhost:11434/api/tags`; confira `OLLAMA_BASE_URL` |
-| `/q/health/ready` retorna `503` e `DOWN` | Daemon inacessível | Mesma solução acima |
-| `502` com `ollama_unauthorized` | Sem login | Rode `ollama signin`; confira a conta e os créditos em <https://ollama.com/pricing> |
-| `502` com `ollama_forbidden` | Conta/plano sem acesso ao modelo (HTTP 403) | Verifique o plano e a disponibilidade do modelo escolhido |
-| `502` com `ollama_model_not_found` | Modelo não registrado | Rode `ollama pull gpt-oss:120b-cloud`; confira `ollama ls` |
-| `400` com `ollama_invalid_request` | O Ollama rejeitou a requisição | Reduza o prompt e revise as opções do modelo |
-| `429` com `ollama_rate_limited` | Limite de concorrência/uso | Aguarde, reduza chamadas ou ajuste o plano |
-| `502` com `ollama_error` | Erro interno da nuvem | Tente novamente; verifique o status da conta/modelo no Ollama |
-| `504` com `ollama_timeout` | Modelo lento ou rede | Aumente `OLLAMA_TIMEOUT` (ex.: `300s`) e tente novamente |
-| `Port 8080 already in use` | Outra aplicação na porta | Use `QUARKUS_HTTP_PORT=8081` |
-| Modelo trocado não tem efeito no jar | `model-id` é build-time fixed | Defina `OLLAMA_CHAT_MODEL` antes de `clean package` ou use `quarkus:dev` |
-| `mvnw` não reconhecido no Windows | Chamada sem `.\` ou sem `.cmd` | Use `.\mvnw.cmd` |
-| `Permission denied` no Linux/macOS | Wrapper sem permissão de execução | Rode `chmod +x mvnw` |
-| Testes falham ao tentar baixar modelo | Dev Services habilitado | Confirme `quarkus.langchain4j.devservices.enabled=false` |
-| Swagger não abre | URL sem barra final | Use `/q/swagger-ui/`; `/q/swagger-ui` responde `302` e redireciona |
-
-### 12.1. Verificações rápidas
-
-```bash
-# Ollama está rodando?
-curl http://localhost:11434/api/tags
-
-# O modelo está registrado?
-ollama ls
-
-# O login está ativo?
-ollama run gpt-oss:120b-cloud "Responda apenas: ok"
-
-# A aplicação está saudável?
-curl http://localhost:8080/q/health/ready
-
-# O OpenAPI está sendo gerado?
-curl http://localhost:8080/q/openapi?format=json
-```
-
----
-
-## 13. Limitações e próximos passos
-
-Este é um projeto **hello world** intencionalmente enxuto. Limitações:
-
-- **Sem memória de conversa**: cada requisição é independente. Para multi-turn, use `@MemoryId` e um `ChatMemoryProvider`.
-- **Sem streaming**: a resposta é retornada de uma vez. Para SSE, adicione um `StreamingChatAssistant` e um endpoint reativo.
-- **Sem autenticação/autorização**: não exponha publicamente sem proteger o endpoint.
-- **Sem persistência**: não há banco de dados nem histórico.
-- **Sem Docker**: por escolha do escopo, apenas Maven Wrapper. O Ollama roda no host.
-- **Sem interface web própria**: a interface é o Swagger UI.
-
-Ideias de evolução:
-
-1. Adicionar memória por sessão com `@MemoryId` e um endpoint `DELETE /api/chat/{sessionId}`.
-2. Adicionar respostas em streaming com `text/event-stream`.
-3. Adicionar ferramentas (`@Tool`) para function calling.
-4. Adicionar RAG com embeddings e um vector store.
-5. Adicionar autenticação (API key/OIDC) e rate limiting.
-6. Adicionar testes de integração com WireMock simulando o Ollama.
-7. Empacotar em Docker/Compose (lembrando que o Ollama Cloud exige autenticação no daemon).
-
----
-
-## 14. Segurança
+## 12. Segurança
 
 - O endpoint **não possui autenticação**. Por padrão, a aplicação escuta apenas em `127.0.0.1` (`quarkus.http.host`), mas qualquer processo local pode chamá-la.
 - **Não exponha publicamente** sem adicionar autenticação/autorização e rate limiting. Se precisar escutar em todas as interfaces, use `QUARKUS_HTTP_HOST=0.0.0.0` apenas de forma consciente e proteja a aplicação antes.
@@ -675,7 +608,7 @@ Ideias de evolução:
 
 ---
 
-## 15. Referências oficiais
+## 13. Referências oficiais
 
 - Quarkus LangChain4j — guia do Ollama: <https://docs.quarkiverse.io/quarkus-langchain4j/dev/guide-ollama.html>
 - Quarkus LangChain4j — Ollama chat model: <https://docs.quarkiverse.io/quarkus-langchain4j/dev/ollama-chat-model.html>
