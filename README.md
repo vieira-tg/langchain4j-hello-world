@@ -5,6 +5,7 @@
 ![LangChain4j](https://img.shields.io/badge/Quarkus_LangChain4j-2.0.0-green)
 ![Ollama](https://img.shields.io/badge/Ollama-Cloud-black)
 ![Maven Wrapper](https://img.shields.io/badge/Maven_Wrapper-3.3.4-%23C71A36)
+![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
 Um "hello world" de chat **sem interface gráfica**: você envia um prompt pelo **Swagger UI** ou por HTTP e recebe a resposta de um modelo **Ollama Cloud**. O projeto usa **Java 21**, **Quarkus 4.0.1** e a extensão **Quarkus LangChain4j 2.0.0**.
 
@@ -492,6 +493,7 @@ Este projeto **não** usa a API direta `https://ollama.com/api` nem `OLLAMA_API_
 ├── mvnw
 ├── mvnw.cmd
 ├── pom.xml
+├── LICENSE
 ├── README.md
 └── src/
     ├── main/
@@ -691,4 +693,6 @@ Ideias de evolução:
 
 ## Licença
 
-Nenhuma licença foi definida para este projeto de exemplo. Se ele for publicado em um repositório público, adicione um arquivo `LICENSE` com a licença escolhida (por exemplo, MIT ou Apache-2.0) e o titular do copyright.
+Este projeto é distribuído sob a **licença MIT**. Você pode copiar, usar, modificar, publicar, distribuir, sublicenciar e/ou vender o software, desde que mantenha o aviso de copyright e a permissão original. Consulte o arquivo [LICENSE](LICENSE) para o texto completo.
+
+Copyright (c) 2026 Tiago. O titular pode ser ajustado conforme o repositório.
