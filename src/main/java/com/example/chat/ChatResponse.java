@@ -2,13 +2,7 @@ package com.example.chat;
 
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Resposta do endpoint de chat.
- *
- * @param answer resposta gerada pelo modelo
- * @param model  identificador do modelo configurado no momento da chamada
- */
-@Schema(name = "ChatResponse", description = "Resposta gerada pelo modelo Ollama Cloud")
+@Schema(name = "ChatResponse", description = "Resposta gerada pelo modelo Ollama")
 public record ChatResponse(
 
         @Schema(
@@ -18,6 +12,6 @@ public record ChatResponse(
 
         @Schema(
                 description = "Modelo Ollama configurado na aplicação",
-                examples = {"gpt-oss:120b-cloud"})
+                examples = {"llama3.2:1b"})
         String model) {
 }

@@ -29,7 +29,7 @@ class ChatResourceTest {
                 .then()
                 .statusCode(200)
                 .body("answer", is("Quarkus e um framework Java."))
-                .body("model", is("gpt-oss:120b-cloud"));
+                .body("model", is("llama3.2:1b"));
     }
 
     @Test

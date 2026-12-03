@@ -20,12 +20,6 @@ import org.eclipse.microprofile.config.inject.ConfigProperty;
 import org.jboss.logging.Logger;
 import org.jboss.resteasy.reactive.server.ServerExceptionMapper;
 
-/**
- * Converte falhas do LangChain4j/Ollama em respostas HTTP claras.
- *
- * <p>Sem este mapeamento, qualquer falha do provedor viraria um 500 genérico,
- * dificultando diagnosticar se o problema é da aplicação ou do Ollama.</p>
- */
 public class OllamaExceptionMapper {
 
     private static final Logger LOG = Logger.getLogger(OllamaExceptionMapper.class);
@@ -67,13 +61,13 @@ public class OllamaExceptionMapper {
         if (httpStatus(exception) == 403) {
             LOG.warnf("O Ollama recusou o acesso (HTTP 403): %s", exception.getMessage());
             return error(Response.Status.BAD_GATEWAY, "ollama_forbidden",
-                    "O Ollama recusou o acesso (HTTP 403). Verifique se sua conta/plano tem acesso ao modelo '"
+                    "O Ollama recusou o acesso (HTTP 403). Verifique as permissões do servidor configurado em OLLAMA_BASE_URL e o acesso ao modelo '"
                             + model + "'.");
         }
 
         LOG.warnf("O Ollama recusou a autenticação: %s", exception.getMessage());
         return error(Response.Status.BAD_GATEWAY, "ollama_unauthorized",
-                "O Ollama não está autenticado para usar modelos cloud. Execute 'ollama signin' e tente novamente.");
+                "O Ollama recusou a autenticação (HTTP 401). Verifique as credenciais do servidor configurado em OLLAMA_BASE_URL.");
     }
 
     @ServerExceptionMapper
@@ -94,7 +88,7 @@ public class OllamaExceptionMapper {
     public Response mapRateLimitException(RateLimitException exception) {
         LOG.warnf("Limite de requisições do Ollama atingido: %s", exception.getMessage());
         return error(Response.Status.TOO_MANY_REQUESTS, "ollama_rate_limited",
-                "O limite de requisições do Ollama Cloud foi atingido. Aguarde e tente novamente.");
+                "O limite de requisições do Ollama foi atingido. Aguarde e tente novamente.");
     }
 
     @ServerExceptionMapper
@@ -108,7 +102,7 @@ public class OllamaExceptionMapper {
     public Response mapInternalServerException(InternalServerException exception) {
         LOG.warnf("O Ollama retornou um erro interno: %s", exception.getMessage());
         return error(Response.Status.BAD_GATEWAY, "ollama_error",
-                "O Ollama Cloud retornou um erro interno. Tente novamente em alguns instantes.");
+                "O Ollama retornou um erro interno. Tente novamente em alguns instantes.");
     }
 
     private static Response error(Response.Status status, String code, String message) {

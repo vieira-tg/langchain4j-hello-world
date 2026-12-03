@@ -13,13 +13,6 @@ import org.eclipse.microprofile.health.HealthCheckResponse;
 import org.eclipse.microprofile.health.HealthCheckResponseBuilder;
 import org.eclipse.microprofile.health.Readiness;
 
-/**
- * Verifica se o daemon local do Ollama esta respondendo.
- *
- * <p>Nao valida a autenticacao na nuvem nem se o modelo especifico esta
- * disponivel; apenas confirma que a API local responde em {@code /api/tags}.
- * A chamada real ao modelo continua sendo feita pelo LangChain4j.</p>
- */
 @Readiness
 @ApplicationScoped
 public class OllamaHealthCheck implements HealthCheck {

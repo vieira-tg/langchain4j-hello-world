@@ -15,17 +15,10 @@ import org.eclipse.microprofile.openapi.annotations.media.Schema;
 import org.eclipse.microprofile.openapi.annotations.responses.APIResponse;
 import org.eclipse.microprofile.openapi.annotations.tags.Tag;
 
-/**
- * Endpoint único do projeto: recebe um prompt e devolve a resposta do modelo.
- *
- * <p>Não há interface gráfica. O uso é feito pelo Swagger UI
- * ({@code /q/swagger-ui}) ou por qualquer cliente HTTP. Cada requisição é
- * independente: não existe histórico de conversa entre chamadas.</p>
- */
 @Path("/api/chat")
 @Consumes(MediaType.APPLICATION_JSON)
 @Produces(MediaType.APPLICATION_JSON)
-@Tag(name = "Chat", description = "Envio de prompts para um modelo Ollama Cloud")
+@Tag(name = "Chat", description = "Envio de prompts para um modelo local do Ollama")
 public class ChatResource {
 
     @Inject
@@ -37,7 +30,7 @@ public class ChatResource {
     @POST
     @Operation(
             summary = "Envia um prompt para o modelo",
-            description = "Chama o modelo Ollama Cloud configurado e retorna o texto gerado. "
+            description = "Chama o modelo Ollama configurado e retorna o texto gerado. "
                     + "Cada chamada é independente e não mantém memória entre requisições.")
     @APIResponse(
             responseCode = "200",
@@ -46,11 +39,11 @@ public class ChatResource {
     @APIResponse(responseCode = "400", description = "Prompt ausente, vazio ou maior que 8000 caracteres")
     @APIResponse(
             responseCode = "429",
-            description = "Limite de requisições do Ollama Cloud atingido",
+            description = "Limite de requisições do Ollama atingido",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @APIResponse(
             responseCode = "502",
-            description = "Ollama sem autenticação/autorização, modelo inexistente ou erro interno na nuvem",
+            description = "Ollama sem autenticação/autorização, modelo inexistente ou erro interno",
             content = @Content(schema = @Schema(implementation = ApiError.class)))
     @APIResponse(
             responseCode = "503",

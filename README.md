@@ -1,39 +1,21 @@
-# LangChain4j Hello World — Quarkus + Ollama Cloud
+# LangChain4j Hello World — Quarkus + Ollama
 
 ![Java](https://img.shields.io/badge/Java-21-orange)
 ![Quarkus](https://img.shields.io/badge/Quarkus-4.0.1-blue)
 ![LangChain4j](https://img.shields.io/badge/Quarkus_LangChain4j-2.0.0-green)
-![Ollama](https://img.shields.io/badge/Ollama-Cloud-black)
+![Ollama](https://img.shields.io/badge/Ollama-local-black)
 ![Maven Wrapper](https://img.shields.io/badge/Maven_Wrapper-3.3.4-%23C71A36)
 ![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)
 
-Um "hello world" de chat **sem interface gráfica**: você envia um prompt pelo **Swagger UI** ou por HTTP e recebe a resposta de um modelo **Ollama Cloud**. O projeto usa **Java 21**, **Quarkus 4.0.1** e a extensão **Quarkus LangChain4j 2.0.0**.
+Um "hello world" de chat **sem interface gráfica**: você envia um prompt pelo **Swagger UI** ou por HTTP e recebe a resposta do modelo local **`llama3.2:1b`** via **Ollama**. O projeto usa **Java 21**, **Quarkus 4.0.1** e **Quarkus LangChain4j 2.0.0**.
 
-> **Pré-requisito obrigatório:** o **Ollama precisa estar instalado, em execução e autenticado** (`ollama signin`) para que o modelo cloud funcione. A aplicação conversa com o daemon local em `http://localhost:11434`, e é o daemon que encaminha a requisição para a nuvem.
-
----
-
-## Índice
-
-1. [O que o projeto faz](#1-o-que-o-projeto-faz)
-2. [Stack utilizada](#2-stack-utilizada)
-3. [Arquitetura e fluxo](#3-arquitetura-e-fluxo)
-4. [Pré-requisitos](#4-pré-requisitos)
-5. [Como executar](#5-como-executar)
-6. [Como usar a API](#6-como-usar-a-api)
-7. [Configuração](#7-configuração)
-8. [Como o Ollama Cloud é acessado](#8-como-o-ollama-cloud-é-acessado)
-9. [Estrutura do projeto](#9-estrutura-do-projeto)
-10. [Testes](#10-testes)
-11. [Health checks](#11-health-checks)
-12. [Segurança](#12-segurança)
-13. [Referências oficiais](#13-referências-oficiais)
+> **Pré-requisito:** o **Ollama** deve estar instalado, em execução e com o modelo `llama3.2:1b` baixado. Não é necessário login nem chave de API.
 
 ---
 
 ## 1. O que o projeto faz
 
-O projeto expõe um único endpoint:
+Um único endpoint:
 
 ```http
 POST /api/chat
@@ -51,78 +33,59 @@ Resposta:
 ```json
 {
   "answer": "LangChain4j é um framework Java para integrar aplicações a modelos de linguagem.",
-  "model": "gpt-oss:120b-cloud"
+  "model": "llama3.2:1b"
 }
 ```
 
 Características:
 
-- **Sem tela**: não há front-end. A interface de teste é o **Swagger UI**.
-- **Stateless**: cada requisição é independente; não existe histórico entre chamadas.
-- **LangChain4j declarativo**: o modelo é acessado por uma interface anotada com `@RegisterAiService`, sem código de cliente HTTP escrito à mão.
+- **Sem front-end**: a interface de teste é o Swagger UI.
+- **Stateless**: cada requisição é independente; não há histórico entre chamadas.
+- **LangChain4j declarativo**: o modelo é acessado por uma interface `@RegisterAiService`, sem cliente HTTP escrito à mão.
 - **Validação**: o prompt é obrigatório e limitado a 8000 caracteres.
-- **Erros amigáveis**: falhas do Ollama viram respostas `400`, `429`, `502`, `503` ou `504` com um código e uma orientação de correção.
+- **Erros claros**: falhas do Ollama viram respostas `400`, `429`, `502`, `503` ou `504` com código e orientação.
 - **Health check**: `/q/health/ready` verifica se o daemon do Ollama está respondendo.
 - **OpenAPI/Swagger**: documentação gerada automaticamente a partir do código.
 
 ---
 
-## 2. Stack utilizada
+## 2. Stack
 
 | Tecnologia | Versão | Papel |
 |---|---|---|
 | Java | 21 | Linguagem e runtime |
 | Quarkus | 4.0.1 | Framework da aplicação |
 | Quarkus LangChain4j | 2.0.0 | Integração declarativa com o LangChain4j |
-| LangChain4j | 1.24.0 | Abstração de modelos e AI Services (trazido pelo BOM) |
-| Quarkus REST + Jackson (extensão Quarkus) | 4.0.1 | Endpoint HTTP e JSON |
-| SmallRye OpenAPI + Swagger UI (extensão Quarkus) | 4.0.1 | Documentação e interface de teste |
-| SmallRye Health (extensão Quarkus) | 4.0.1 | Health checks |
-| Hibernate Validator (extensão Quarkus) | 4.0.1 | Bean Validation (`@NotBlank`, `@Size`, `@NotNull`) |
-| Ollama | 0.12.0+ | Daemon local que executa/proxia modelos |
-| Modelo padrão | `gpt-oss:120b-cloud` | Modelo cloud configurável |
-| Maven Wrapper | 3.3.4 (Maven 3.9.16) | Build sem precisar instalar Maven |
+| LangChain4j | 1.24.0 | Abstração de modelos e AI Services (via BOM) |
+| Quarkus REST + Jackson | 4.0.1 | Endpoint HTTP e JSON |
+| SmallRye OpenAPI + Swagger UI | 4.0.1 | Documentação e interface de teste |
+| SmallRye Health | 4.0.1 | Health checks |
+| Hibernate Validator | 4.0.1 | Bean Validation |
+| Ollama | recente | Daemon local que executa o modelo |
+| Modelo padrão | `llama3.2:1b` | Modelo local configurável |
+| Maven Wrapper | 3.3.4 | Build sem instalar Maven |
 
-> A versão `4.0.1` das linhas acima é a da **extensão Quarkus**. As bibliotecas internas são gerenciadas pelo BOM (por exemplo, Hibernate Validator 9.2.0, SmallRye Health 4.3.0 e SmallRye OpenAPI 4.4.1). O wrapper 3.3.4 baixa a distribuição Maven 3.9.16.
-
-> Os modelos cloud foram introduzidos no Ollama **v0.12.0**. Use a versão mais recente disponível para evitar incompatibilidades.
+> As versões `4.0.1` são das **extensões Quarkus**; as bibliotecas internas são gerenciadas pelo BOM.
 
 ---
 
 ## 3. Arquitetura e fluxo
 
 ```text
-┌──────────────────┐
-│ Swagger UI       │
-│ /q/swagger-ui/   │
-│ ou curl/Postman  │
-└────────┬─────────┘
-         │ POST /api/chat {"prompt": "..."}
-         ▼
-┌──────────────────┐
-│ ChatResource     │  valida o JSON e monta a resposta
-└────────┬─────────┘
-         │ assistant.chat(prompt)
-         ▼
-┌──────────────────┐
-│ ChatAssistant    │  interface @RegisterAiService
-│ (AI Service)     │  + @SystemMessage
-└────────┬─────────┘
-         │ HTTP (REST Client)
-         ▼
-┌──────────────────┐
-│ Ollama local     │  http://localhost:11434
-│ ollama serve     │  autenticado via ollama signin
-└────────┬─────────┘
-         │ proxy dos modelos ":cloud"
-         ▼
-┌──────────────────┐
-│ Ollama Cloud     │  https://ollama.com
-│ gpt-oss:120b     │  cobrança por token
-└──────────────────┘
+Swagger UI / curl
+       │ POST /api/chat {"prompt": "..."}
+       ▼
+ChatResource          valida o JSON e monta a resposta
+       │ assistant.chat(prompt)
+       ▼
+ChatAssistant         AI Service (@RegisterAiService + @SystemMessage)
+       │ HTTP
+       ▼
+Ollama local          http://localhost:11434
+       │
+       ▼
+llama3.2:1b           inferência na máquina local
 ```
-
-Componentes principais:
 
 | Arquivo | Responsabilidade |
 |---|---|
@@ -133,7 +96,7 @@ Componentes principais:
 | `OllamaExceptionMapper` | Traduz exceções do Ollama em HTTP `400`/`429`/`502`/`503`/`504` |
 | `OllamaHealthCheck` | Readiness check do daemon local |
 
-O `ChatAssistant` tem escopo padrão `@RequestScoped` e **não** usa `@MemoryId`. Por isso, a memória é isolada e descartada a cada requisição: o endpoint é intencionalmente stateless.
+O `ChatAssistant` é `@RequestScoped` e **não** usa `@MemoryId`. A memória é isolada e descartada a cada requisição: o endpoint é intencionalmente stateless.
 
 ---
 
@@ -145,18 +108,18 @@ O `ChatAssistant` tem escopo padrão `@RequestScoped` e **não** usa `@MemoryId`
 java -version
 ```
 
-A saída deve indicar Java 21 (ou superior). O projeto compila com `maven.compiler.release=21`.
+A saída deve indicar Java 21 ou superior.
 
 ### 4.2. Ollama instalado e em execução
 
-1. Instale o Ollama pelo site oficial: <https://ollama.com/download>.
-2. Verifique a instalação:
+1. Instale pelo site oficial: <https://ollama.com/download>.
+2. Verifique:
 
    ```bash
    ollama --version
    ```
 
-3. Garanta que o daemon está rodando. No Windows, o aplicativo do Ollama normalmente já inicia em segundo plano. Se necessário, execute:
+3. Garanta que o daemon está rodando. No Windows, o aplicativo do Ollama normalmente já inicia em segundo plano. Se necessário:
 
    ```bash
    ollama serve
@@ -168,49 +131,29 @@ A saída deve indicar Java 21 (ou superior). O projeto compila com `maven.compil
    curl http://localhost:11434/api/tags
    ```
 
-> **Sem o Ollama em execução, o endpoint de chat retorna `503` e o health check de readiness fica `DOWN`.** Isso é esperado.
+> Sem o Ollama em execução, o endpoint de chat retorna `503` e o readiness fica `DOWN`.
 
-### 4.3. Conta Ollama, login e créditos
+### 4.3. Modelo `llama3.2:1b`
 
-Modelos cloud exigem uma conta Ollama autenticada e **uso pago por token** (créditos ou plano). Não há franquia gratuita de tokens documentada oficialmente.
-
-```bash
-ollama signin
-```
-
-Para sair:
+Baixe o modelo (cerca de 1,3 GB):
 
 ```bash
-ollama signout
+ollama pull llama3.2:1b
 ```
 
-Consulte preços e limites em <https://ollama.com/pricing>.
-
-> O cliente local **não precisa** de `OLLAMA_API_KEY`. A autenticação é feita pelo `ollama signin` e fica associada ao daemon local. `OLLAMA_API_KEY` é usada apenas para chamar `https://ollama.com/api` ou `https://ollama.com/v1` diretamente.
-
-### 4.4. Modelo `gpt-oss:120b-cloud`
-
-Registre o modelo localmente (recomendado):
+Teste antes de subir a aplicação:
 
 ```bash
-ollama pull gpt-oss:120b-cloud
+ollama run llama3.2:1b "Responda apenas: ok"
 ```
 
-> Em modelos cloud, o `pull` **não baixa os pesos**. Ele apenas registra o modelo/stub localmente; a inferência acontece na nuvem. O `ollama run` também consegue registrar o stub automaticamente.
-
-Teste o modelo antes de subir a aplicação:
-
-```bash
-ollama run gpt-oss:120b-cloud "Responda apenas: ok"
-```
-
-Verifique o modelo na lista local:
+Confira o modelo na lista local:
 
 ```bash
 ollama ls
 ```
 
-> O nome `gpt-oss:120b-cloud` é o usado pelo daemon local. A API direta em `ollama.com` usa o identificador `gpt-oss:120b`.
+> `llama3.2:1b` é um modelo local da Meta com ~1,2 bilhão de parâmetros. Se o Ollama não reconhecer o modelo, atualize-o para a versão mais recente.
 
 ---
 
@@ -231,11 +174,9 @@ chmod +x mvnw
 ./mvnw quarkus:dev
 ```
 
-A aplicação sobe em <http://localhost:8080>. O Quarkus Dev Mode faz *live reload* automaticamente ao alterar o código.
+A aplicação sobe em <http://localhost:8080> com *live reload*. Para parar, pressione `Ctrl+C`.
 
 > Por padrão, o bind é `127.0.0.1` (somente loopback). Para expor na rede, defina `QUARKUS_HTTP_HOST=0.0.0.0` conscientemente e proteja o endpoint; ele não tem autenticação.
-
-Para parar, pressione `Ctrl+C`.
 
 ### 5.2. Jar de produção
 
@@ -255,29 +196,15 @@ java -jar target/quarkus-app/quarkus-run.jar
 
 O `package` executa os testes automatizados. Eles **não precisam do Ollama** (o AI Service é mockado).
 
-### 5.3. Variáveis de ambiente antes do build/dev
-
-Windows (PowerShell):
+### 5.3. Trocar o modelo no build
 
 ```powershell
-$env:OLLAMA_CHAT_MODEL = "gpt-oss:120b-cloud"
-$env:OLLAMA_TIMEOUT = "180s"
-.\mvnw.cmd quarkus:dev
+$env:OLLAMA_CHAT_MODEL = "llama3.2:1b"
+.\mvnw.cmd clean package
+java -jar target\quarkus-app\quarkus-run.jar
 ```
 
-Linux/macOS:
-
-```bash
-OLLAMA_CHAT_MODEL=gpt-oss:120b-cloud OLLAMA_TIMEOUT=180s ./mvnw quarkus:dev
-```
-
-> **Importante:** `OLLAMA_CHAT_MODEL` é uma propriedade **build-time fixed** da extensão Quarkus LangChain4j. No `quarkus:dev` ela funciona porque o dev mode recompila. No jar de produção, o valor é gravado durante o `package`; definir a variável apenas no `java -jar` **não** troca o modelo. Para trocar o modelo no jar, defina a variável antes do build:
->
-> ```powershell
-> $env:OLLAMA_CHAT_MODEL = "gpt-oss:120b-cloud"
-> .\mvnw.cmd clean package
-> java -jar target\quarkus-app\quarkus-run.jar
-> ```
+> **Importante:** `OLLAMA_CHAT_MODEL` é uma propriedade **build-time fixed** da extensão Quarkus LangChain4j. No `quarkus:dev` ela funciona porque o dev mode recompila. No jar de produção, o valor é gravado durante o `package`; definir a variável apenas no `java -jar` **não** troca o modelo.
 >
 > `OLLAMA_BASE_URL`, `OLLAMA_TIMEOUT`, `QUARKUS_HTTP_HOST` e `QUARKUS_HTTP_PORT` são lidos em runtime.
 
@@ -293,14 +220,9 @@ Com a aplicação rodando, acesse:
 http://localhost:8080/q/swagger-ui/
 ```
 
-> `/q/swagger-ui` (sem barra final) redireciona para `/q/swagger-ui/`.
-
-Na tela:
-
 1. Expanda **Chat**.
-2. Clique em **POST /api/chat**.
-3. Clique em **Try it out**.
-4. Substitua o exemplo por:
+2. Clique em **POST /api/chat** e depois em **Try it out**.
+3. Use o corpo:
 
    ```json
    {
@@ -308,9 +230,9 @@ Na tela:
    }
    ```
 
-5. Clique em **Execute**.
+4. Clique em **Execute**.
 
-A especificação OpenAPI fica em:
+Especificação OpenAPI:
 
 - JSON: <http://localhost:8080/q/openapi?format=json>
 - YAML: <http://localhost:8080/q/openapi>
@@ -344,7 +266,7 @@ curl -X POST http://localhost:8080/api/chat \
 ```json
 {
   "answer": "LangChain4j é um framework Java para integrar aplicações a modelos de linguagem.",
-  "model": "gpt-oss:120b-cloud"
+  "model": "llama3.2:1b"
 }
 ```
 
@@ -354,13 +276,13 @@ curl -X POST http://localhost:8080/api/chat \
 |---|---|---|
 | `200` | Resposta gerada com sucesso | `ChatResponse` |
 | `400` | Corpo ausente; `prompt` ausente, vazio ou com mais de 8000 caracteres; ou requisição rejeitada pelo Ollama | Validação do Quarkus ou `{"error":"ollama_invalid_request","message":"..."}` |
-| `429` | Limite de requisições/concorrência do Ollama Cloud atingido | `{"error":"ollama_rate_limited","message":"..."}` |
-| `502` | Ollama sem autenticação (`401`), sem permissão/acesso (`403`), modelo inexistente (`404`) ou erro interno da nuvem | `{"error":"ollama_unauthorized" \| "ollama_forbidden" \| "ollama_model_not_found" \| "ollama_error","message":"..."}` |
+| `429` | Limite de requisições do Ollama atingido | `{"error":"ollama_rate_limited","message":"..."}` |
+| `502` | Sem autenticação (`401`), sem permissão (`403`), modelo inexistente (`404`) ou erro interno | `{"error":"ollama_unauthorized" \| "ollama_forbidden" \| "ollama_model_not_found" \| "ollama_error","message":"..."}` |
 | `503` | Daemon do Ollama inacessível, URL inválida ou host não resolvido | `{"error":"ollama_unavailable","message":"..."}` |
 | `504` | Tempo limite esgotado ao chamar o Ollama | `{"error":"ollama_timeout","message":"..."}` |
 | `500` | Erro inesperado não mapeado | `{"details":"Error id ...","stack":""}` |
 
-Exemplo de erro quando o Ollama está parado:
+Exemplo com o Ollama parado:
 
 ```json
 {
@@ -375,17 +297,15 @@ Exemplo de erro quando o Ollama está parado:
 
 As configurações ficam em `src/main/resources/application.properties`.
 
-### 7.1. Variáveis de ambiente suportadas
+### 7.1. Variáveis de ambiente
 
 | Variável | Padrão | Quando aplicar | Descrição |
 |---|---|---|---|
-| `OLLAMA_CHAT_MODEL` | `gpt-oss:120b-cloud` | build/dev | Identificador do modelo no Ollama (propriedade build-time fixed) |
-| `OLLAMA_BASE_URL` | `http://localhost:11434` | runtime | URL do daemon local do Ollama |
+| `OLLAMA_CHAT_MODEL` | `llama3.2:1b` | build/dev | Identificador do modelo (build-time fixed) |
+| `OLLAMA_BASE_URL` | `http://localhost:11434` | runtime | URL do daemon do Ollama |
 | `OLLAMA_TIMEOUT` | `120s` | runtime | Timeout das chamadas ao Ollama |
-| `QUARKUS_HTTP_HOST` | `127.0.0.1` | runtime | Interface de bind (loopback por padrão) |
-| `QUARKUS_HTTP_PORT` | `8080` | runtime | Porta HTTP do Quarkus |
-
-> **Sobre `OLLAMA_CHAT_MODEL`:** a extensão 2.0.0 define `quarkus.langchain4j.ollama.chat-model.model-id` como `BUILD_AND_RUN_TIME_FIXED`. Em `quarkus:dev` a variável é aplicada no rebuild automático. No jar, ela precisa ser definida **antes** de `clean package`; caso contrário, o valor gravado no build é mantido.
+| `QUARKUS_HTTP_HOST` | `127.0.0.1` | runtime | Interface de bind |
+| `QUARKUS_HTTP_PORT` | `8080` | runtime | Porta HTTP |
 
 ### 7.2. Propriedades principais
 
@@ -393,51 +313,50 @@ As configurações ficam em `src/main/resources/application.properties`.
 |---|---|---|
 | `quarkus.http.host` | `${QUARKUS_HTTP_HOST:127.0.0.1}` | Escuta apenas em loopback por padrão |
 | `quarkus.http.port` | `8080` | Porta HTTP |
-| `quarkus.langchain4j.ollama.chat-model.model-id` | `${OLLAMA_CHAT_MODEL:gpt-oss:120b-cloud}` | Modelo configurável no build/dev |
+| `quarkus.langchain4j.ollama.chat-model.model-id` | `${OLLAMA_CHAT_MODEL:llama3.2:1b}` | Modelo configurável no build/dev |
 | `quarkus.langchain4j.ollama.base-url` | `${OLLAMA_BASE_URL:http://localhost:11434}` | Daemon local |
-| `quarkus.langchain4j.ollama.timeout` | `${OLLAMA_TIMEOUT:120s}` | Modelos cloud podem demorar |
+| `quarkus.langchain4j.ollama.timeout` | `${OLLAMA_TIMEOUT:120s}` | Limite das chamadas |
 | `quarkus.langchain4j.ollama.chat-model.temperature` | `0.2` | Respostas mais previsíveis |
 | `quarkus.langchain4j.ollama.chat-model.num-predict` | `1024` | Limite de tokens gerados |
 | `quarkus.langchain4j.devservices.enabled` | `false` | Impede subir container/baixar modelo automaticamente |
 | `quarkus.langchain4j.ollama.devservices.enabled` | `false` | Reforça o uso do daemon local |
 | `quarkus.langchain4j.ollama.log-requests` | `false` | Evita logar prompts por padrão |
 | `quarkus.langchain4j.ollama.log-responses` | `false` | Evita logar respostas por padrão |
-| `quarkus.swagger-ui.always-include` | `true` | Mantém o Swagger UI disponível no jar de produção |
+| `quarkus.swagger-ui.always-include` | `true` | Mantém o Swagger UI no jar de produção |
 
 ### 7.3. Por que os Dev Services estão desabilitados?
 
-O Quarkus LangChain4j pode subir um container Ollama e baixar o modelo automaticamente em dev/test. Neste projeto isso não serve porque:
+O Quarkus LangChain4j pode subir um container Ollama e baixar o modelo automaticamente em dev/test. Neste projeto isso é evitado porque:
 
-- o modelo é **cloud** e precisa do daemon local **autenticado**;
-- um container novo não teria o login do `ollama signin`;
-- o projeto deve usar explicitamente o Ollama instalado na máquina.
+- o projeto deve usar explicitamente o Ollama instalado na máquina;
+- o download automático do modelo deixaria o build mais lento e pesado.
 
 Por isso, `quarkus.langchain4j.devservices.enabled=false` e `quarkus.langchain4j.ollama.devservices.enabled=false`.
 
-### 7.4. Usando outro modelo cloud
+### 7.4. Usando outro modelo local
 
 Em dev mode:
 
 ```powershell
-$env:OLLAMA_CHAT_MODEL = "glm-5.3:cloud"
+$env:OLLAMA_CHAT_MODEL = "llama3.2:3b"
 .\mvnw.cmd quarkus:dev
 ```
 
-No jar de produção, o modelo é gravado no build. Defina a variável antes de empacotar:
+No jar de produção, defina a variável **antes** do build:
 
 ```powershell
-$env:OLLAMA_CHAT_MODEL = "glm-5.3:cloud"
+$env:OLLAMA_CHAT_MODEL = "llama3.2:3b"
 .\mvnw.cmd clean package
 java -jar target\quarkus-app\quarkus-run.jar
 ```
 
-Antes, registre o modelo:
+Baixe o modelo antes:
 
 ```bash
-ollama pull glm-5.3:cloud
+ollama pull llama3.2:3b
 ```
 
-> Para o daemon local, modelos cloud usam o sufixo `:cloud`. A disponibilidade e os preços dos modelos podem mudar; consulte a biblioteca do Ollama. Alguns modelos exigem plano/assinatura específica e podem retornar `403` (`502 ollama_forbidden`).
+> Modelos maiores exigem mais memória/CPU e podem demorar mais para responder. Ajuste `OLLAMA_TIMEOUT` se necessário.
 
 ### 7.5. Depuração de payloads
 
@@ -452,42 +371,10 @@ quarkus.langchain4j.ollama.log-responses=true
 
 ---
 
-## 8. Como o Ollama Cloud é acessado
-
-O fluxo é:
-
-1. A aplicação chama `POST http://localhost:11434/api/chat`.
-2. O daemon local identifica o sufixo `:cloud`.
-3. O daemon encaminha a requisição para `https://ollama.com`.
-4. A resposta volta pelo daemon para a aplicação.
-
-Consequências importantes:
-
-- **O Ollama precisa estar rodando** localmente. Não é a aplicação que fala diretamente com `ollama.com`.
-- **A autenticação é do daemon**, feita com `ollama signin`. A aplicação não envia token.
-- **O `pull` de modelo cloud não baixa pesos**; apenas registra o modelo localmente.
-- **O uso é cobrado por token** e exige créditos/plano. Requisições acima do limite de concorrência podem retornar `429`.
-- **Sem login (401) ou sem permissão/acesso (403)**, a aplicação traduz para `502 ollama_unauthorized` ou `502 ollama_forbidden`.
-- **Sem o modelo registrado (404)**, a aplicação traduz para `502 ollama_model_not_found`.
-- **Requisição inválida (400)**, a aplicação traduz para `400 ollama_invalid_request`.
-- **Tempo limite (408)**, a aplicação traduz para `504 ollama_timeout`.
-- **Sem o daemon ou com host não resolvido**, a aplicação traduz para `503 ollama_unavailable`.
-
-Este projeto **não** usa a API direta `https://ollama.com/api` nem `OLLAMA_API_KEY`. Se no futuro você quiser esse modo, será necessário configurar um `ModelAuthProvider` no Quarkus LangChain4j e definir `quarkus.langchain4j.ollama.base-url=https://ollama.com` (e enviar o token), o que está fora do escopo deste hello world.
-
-> `OLLAMA_API_KEY` serve para chamar diretamente `https://ollama.com/api` e `https://ollama.com/v1` (API compatível com OpenAI). O daemon local ignora essa chave; ele usa a sessão criada por `ollama signin`.
-
----
-
-## 9. Estrutura do projeto
+## 8. Estrutura do projeto
 
 ```text
 .
-├── .editorconfig
-├── .gitignore
-├── .mvn/
-│   └── wrapper/
-│       └── maven-wrapper.properties
 ├── mvnw
 ├── mvnw.cmd
 ├── pom.xml
@@ -501,7 +388,7 @@ Este projeto **não** usa a API direta `https://ollama.com/api` nem `OLLAMA_API_
     │   │   ├── ChatRequest.java               # entrada + validação
     │   │   ├── ChatResource.java              # POST /api/chat
     │   │   ├── ChatResponse.java              # saída
-    │   │   ├── OllamaExceptionMapper.java     # mapeamento 400/403/429/502/503/504
+    │   │   ├── OllamaExceptionMapper.java     # mapeamento de erros
     │   │   └── OllamaHealthCheck.java         # readiness do Ollama
     │   └── resources/
     │       └── application.properties
@@ -513,7 +400,7 @@ Este projeto **não** usa a API direta `https://ollama.com/api` nem `OLLAMA_API_
             └── application.properties         # isola os testes do Ollama real
 ```
 
-### 9.1. O AI Service
+### 8.1. O AI Service
 
 ```java
 @RegisterAiService
@@ -532,15 +419,13 @@ O Quarkus gera a implementação em tempo de build e a registra como bean CDI. N
 
 ---
 
-## 10. Testes
-
-Execute:
+## 9. Testes
 
 ```bash
 ./mvnw test
 ```
 
-ou no Windows:
+No Windows:
 
 ```powershell
 .\mvnw.cmd test
@@ -549,22 +434,19 @@ ou no Windows:
 Os testes cobrem:
 
 - retorno `200` com a resposta do assistente (AI Service mockado);
-- rejeição de corpo ausente (`400`);
-- rejeição de prompt em branco (`400`);
-- rejeição de prompt ausente (`400`);
-- rejeição de prompt com mais de 8000 caracteres (`400`);
+- rejeição de corpo ausente, prompt em branco, prompt ausente e prompt com mais de 8000 caracteres (`400`);
 - exposição do endpoint no documento OpenAPI;
 - mapeamento de falhas do Ollama para `400`, `429`, `502`, `503` e `504`, incluindo `401`, `403`, `404`, `408`, host desconhecido e timeout.
 
-São 18 testes no total (6 de recurso + 12 de mapeamento de exceções).
+São **18 testes** (6 de recurso + 12 de mapeamento de exceções).
 
-Os testes **não chamam o Ollama**. Eles usam `@InjectMock` no `ChatAssistant` e apontam `quarkus.langchain4j.ollama.base-url` para `http://localhost:11435`, uma porta sem servidor, para garantir isolamento total.
+Os testes **não chamam o Ollama**: usam `@InjectMock` no `ChatAssistant` e apontam `quarkus.langchain4j.ollama.base-url` para `http://localhost:11435`, porta sem servidor, garantindo isolamento total.
 
-Para um teste de integração real, suba o Ollama autenticado e faça uma chamada manual com `curl` ou pelo Swagger UI.
+Para um teste real, suba o Ollama com o modelo baixado e chame o endpoint via Swagger UI ou `curl`.
 
 ---
 
-## 11. Health checks
+## 10. Health checks
 
 | Endpoint | O que verifica |
 |---|---|
@@ -572,7 +454,7 @@ Para um teste de integração real, suba o Ollama autenticado e faça uma chamad
 | `GET /q/health/ready` | Aplicação + daemon do Ollama |
 | `GET /q/health` | Todos os checks |
 
-O readiness check faz `GET http://localhost:11434/api/tags` com timeout de 2 segundos. Se o daemon responder `200`, o check fica `UP`; caso contrário, `DOWN` e o endpoint retorna `503`.
+O readiness faz `GET http://localhost:11434/api/tags` com timeout de 2 segundos. Se o daemon responder `200`, o check fica `UP`; caso contrário, `DOWN` e o endpoint retorna `503`.
 
 Exemplo com o Ollama parado:
 
@@ -592,23 +474,22 @@ Exemplo com o Ollama parado:
 }
 ```
 
-> O health check **não** valida se o usuário está autenticado nem se o modelo específico está registrado. Ele confirma apenas que o daemon local está acessível.
-
-
-## 12. Segurança
-
-- O endpoint **não possui autenticação**. Por padrão, a aplicação escuta apenas em `127.0.0.1` (`quarkus.http.host`), mas qualquer processo local pode chamá-la.
-- **Não exponha publicamente** sem adicionar autenticação/autorização e rate limiting. Se precisar escutar em todas as interfaces, use `QUARKUS_HTTP_HOST=0.0.0.0` apenas de forma consciente e proteja a aplicação antes.
-- O Swagger UI fica disponível no jar de produção por `quarkus.swagger-ui.always-include=true`. Se não quiser expô-lo, remova essa propriedade ou proteja o endpoint.
-- O prompt é limitado a 8000 caracteres, mas isso **não** elimina prompt injection. Valide regras de negócio no código.
-- Logs de request/response do Ollama ficam **desabilitados** por padrão; habilite apenas para depuração.
-- Não coloque dados sensíveis em prompts sem avaliar a política de privacidade do provedor.
-- O uso de modelos cloud é **cobrado por token**. Monitore créditos e limites para evitar surpresas.
-- A aplicação não armazena nem envia chaves de API; a autenticação é feita pelo daemon local do Ollama.
+> O health check **não** valida se o modelo específico está baixado. Ele confirma apenas que o daemon local está acessível.
 
 ---
 
-## 13. Referências oficiais
+## 11. Segurança
+
+- O endpoint **não possui autenticação**. Por padrão, escuta apenas em `127.0.0.1`, mas qualquer processo local pode chamá-lo.
+- **Não exponha publicamente** sem adicionar autenticação/autorização e rate limiting.
+- O Swagger UI fica disponível no jar de produção por `quarkus.swagger-ui.always-include=true`. Remova essa propriedade ou proteja o endpoint se não quiser expô-lo.
+- O prompt é limitado a 8000 caracteres, mas isso **não** elimina prompt injection. Valide regras de negócio no código.
+- Logs de request/response do Ollama ficam **desabilitados** por padrão; habilite apenas para depuração.
+- A aplicação não armazena nem envia chaves de API. A inferência ocorre localmente pelo Ollama.
+
+---
+
+## 12. Referências oficiais
 
 - Quarkus LangChain4j — guia do Ollama: <https://docs.quarkiverse.io/quarkus-langchain4j/dev/guide-ollama.html>
 - Quarkus LangChain4j — Ollama chat model: <https://docs.quarkiverse.io/quarkus-langchain4j/dev/ollama-chat-model.html>
@@ -617,10 +498,7 @@ Exemplo com o Ollama parado:
 - Quarkus — OpenAPI/Swagger UI: <https://quarkus.io/guides/openapi-swaggerui>
 - LangChain4j: <https://docs.langchain4j.dev/>
 - Ollama — download: <https://ollama.com/download>
-- Ollama — modelos cloud: <https://docs.ollama.com/cloud/models>
-- Ollama — autenticação: <https://docs.ollama.com/api/authentication>
-- Ollama — preços: <https://ollama.com/pricing>
-- Modelo `gpt-oss:120b-cloud`: <https://ollama.com/library/gpt-oss:120b-cloud>
+- Modelo `llama3.2:1b`: <https://ollama.com/library/llama3.2>
 
 ---
 

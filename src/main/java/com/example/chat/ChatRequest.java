@@ -4,14 +4,9 @@ import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.Size;
 import org.eclipse.microprofile.openapi.annotations.media.Schema;
 
-/**
- * Corpo da requisicao do endpoint de chat.
- *
- * @param prompt texto enviado ao modelo
- */
 @Schema(
         name = "ChatRequest",
-        description = "Prompt que será enviado ao modelo Ollama Cloud",
+        description = "Prompt que será enviado ao modelo local do Ollama",
         requiredProperties = {"prompt"})
 public record ChatRequest(
 

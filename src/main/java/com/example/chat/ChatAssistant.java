@@ -4,14 +4,6 @@ import dev.langchain4j.service.SystemMessage;
 import dev.langchain4j.service.UserMessage;
 import io.quarkiverse.langchain4j.RegisterAiService;
 
-/**
- * Servico de IA declarativo do LangChain4j.
- *
- * <p>O Quarkus gera a implementacao desta interface em tempo de build e a expoe
- * como um bean CDI. Como o escopo padrao e {@code @RequestScoped} e nao ha
- * {@code @MemoryId}, cada requisicao HTTP possui memoria isolada e efemera: o
- * endpoint e stateless, sem historico entre chamadas.</p>
- */
 @RegisterAiService
 public interface ChatAssistant {
 

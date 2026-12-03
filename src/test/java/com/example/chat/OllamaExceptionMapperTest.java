@@ -26,7 +26,7 @@ class OllamaExceptionMapperTest {
     void setUp() {
         mapper = new OllamaExceptionMapper();
         mapper.baseUrl = "http://localhost:11434";
-        mapper.model = "gpt-oss:120b-cloud";
+        mapper.model = "llama3.2:1b";
     }
 
     @Test
